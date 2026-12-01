@@ -1,0 +1,9 @@
+go-azw3 includes code derived from:
+
+- seapy/kindle-cli, Copyright (c) 2026 seapy, MIT License
+  https://github.com/seapy/kindle-cli
+- leotaku/mobi, Copyright (c) Leo Gaskin, MIT License
+  https://github.com/leotaku/mobi
+
+The original MIT license texts are preserved in LICENSE and the dependency
+licenses remain with their respective modules.
