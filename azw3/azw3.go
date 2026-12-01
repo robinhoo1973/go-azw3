@@ -26,6 +26,8 @@ package azw3
 import (
 	"bytes"
 	"fmt"
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/webp"
 	"hash/crc32"
 	"image"
 	"image/color"
