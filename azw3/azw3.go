@@ -25,6 +25,7 @@ package azw3
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	_ "golang.org/x/image/bmp"
 	_ "golang.org/x/image/webp"
@@ -56,6 +57,7 @@ type Options struct {
 	Title   string
 	Author  string
 	DocType string // "PDOC" (default) or "EBOK"
+	Context context.Context
 }
 
 const thumbMaxHeight = 480
@@ -91,6 +93,14 @@ var skeletonTemplate = template.Must(template.New("skeleton").Funcs(template.Fun
 // warnings (skipped images, missing cover, …).
 func Write(book *epub.Book, outPath string, opts Options) ([]string, error) {
 	c := newConverter(book)
+	if opts.Context == nil {
+		c.ctx = context.Background()
+	} else {
+		c.ctx = opts.Context
+	}
+	if err := c.ctx.Err(); err != nil {
+		return nil, err
+	}
 
 	chapters, err := c.assemble()
 	if err != nil {
@@ -163,6 +173,7 @@ func writeRealized(mb mobi.Book, assets []imageAsset, f *os.File) (err error) {
 }
 
 type converter struct {
+	ctx        context.Context
 	book       *epub.Book
 	assets     []imageAsset
 	imageIndex map[string]int // zip path → 1-based KF8 resource index
@@ -175,6 +186,7 @@ type converter struct {
 
 func newConverter(book *epub.Book) *converter {
 	return &converter{
+		ctx:         context.Background(),
 		book:        book,
 		imageIndex:  map[string]int{},
 		linkSerials: map[linkTarget]int{},
@@ -198,6 +210,9 @@ func (c *converter) assemble() ([]mobi.Chapter, error) {
 	}
 	var parsed []parsedChapter
 	for i, ch := range c.book.Chapters {
+		if err := c.ctx.Err(); err != nil {
+			return nil, err
+		}
 		if body := parseBody(ch.HTML); body != nil {
 			parsed = append(parsed, parsedChapter{src: ch, idx: i, body: body})
 		}
@@ -223,6 +238,9 @@ func (c *converter) assemble() ([]mobi.Chapter, error) {
 	bookOrder := make([]string, 0, len(parsed))
 	nextFid := 0
 	for _, pc := range parsed {
+		if err := c.ctx.Err(); err != nil {
+			return nil, err
+		}
 		bookOrder = append(bookOrder, pc.src.Path)
 		chunks, anc := c.chunkChapter(pc.body, pc.src.Path)
 		if len(chunks) == 0 {
